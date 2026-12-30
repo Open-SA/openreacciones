@@ -1,0 +1,55 @@
+<root>
+   <name>openreacciones</name>
+   <key>openreacciones</key>
+   <state>stable</state>
+   <logo>https://raw.githubusercontent.com/Open-SA/openreacciones/main/public/openreacciones.png</logo>
+   <description>
+      <short>
+         <en>Emoji reactions on ITIL follow-ups</en>
+         <es>Reacciones con emoji en los seguimientos</es>
+      </short>
+      <long>
+         <en>Lets users react to ticket, change and problem follow-ups with an emoji, so they can acknowledge a message without adding a follow-up, reopening the ticket or triggering notifications.</en>
+         <es>Permite reaccionar con un emoji a los seguimientos de tickets, cambios y problemas, para confirmar la lectura sin agregar un seguimiento, reabrir el ticket ni disparar notificaciones.</es>
+      </long>
+   </description>
+   <homepage>https://github.com/Open-SA/openreacciones</homepage>
+   <download>https://github.com/Open-SA/openreacciones/releases</download>
+   <issues>https://github.com/Open-SA/openreacciones/issues</issues>
+   <readme>https://github.com/Open-SA/openreacciones/blob/main/README.md</readme>
+   <authors>
+      <author>Open-SA</author>
+   </authors>
+   <versions>
+      <version>
+         <num>12.0.2</num>
+         <compatibility>~12.0.0</compatibility>
+         <download_url>https://github.com/Open-SA/openreacciones/releases/download/12.0.2/openreacciones-12.0.2.tar.gz</download_url>
+      </version>
+      <version>
+         <num>11.0.4</num>
+         <compatibility>~11.0.0</compatibility>
+         <download_url>https://github.com/Open-SA/openreacciones/releases/download/11.0.4/openreacciones-11.0.4.tar.gz</download_url>
+      </version>
+   </versions>
+   <langs>
+      <lang>en_GB</lang>
+      <lang>es_AR</lang>
+      <lang>es_ES</lang>
+   </langs>
+   <license>GPL v2+</license>
+   <tags>
+      <en>
+         <tag>reaction</tag>
+         <tag>emoji</tag>
+         <tag>followup</tag>
+         <tag>itil</tag>
+      </en>
+      <es>
+         <tag>reacción</tag>
+         <tag>emoji</tag>
+         <tag>seguimiento</tag>
+         <tag>itil</tag>
+      </es>
+   </tags>
+</root>

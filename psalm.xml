@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<psalm
+    errorLevel="4"
+    resolveFromConfigFile="true"
+    findUnusedBaselineEntry="false"
+    findUnusedCode="false"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="https://getpsalm.org/schema/config"
+    xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
+>
+    <!-- Se corre con el plugin dentro de un GLPI 11 (plugins/openreacciones),
+         igual que el job de CI en la imagen githubactions-glpi-apache: las
+         clases del core salen de ../../src y ../../inc, y las funciones y
+         constantes globales de los stubs de abajo. Sin esto Psalm las da por
+         inexistentes. -->
+    <projectFiles>
+        <directory name="src" />
+        <directory name="ajax" />
+        <file name="hook.php" />
+        <file name="setup.php" />
+        <ignoreFiles>
+            <directory name="vendor" />
+            <directory name="tests" />
+        </ignoreFiles>
+    </projectFiles>
+
+    <extraFiles>
+        <directory name="../../src" />
+        <directory name="../../inc" />
+    </extraFiles>
+
+    <!-- Las funciones y constantes globales del core (__(), _n(),
+         getItemForItemtype(), READ...) viven en src/autoload/ y Psalm no las
+         registra desde extraFiles: se cargan como stubs. -->
+    <stubs>
+        <file name="../../src/autoload/constants.php" />
+        <file name="../../src/autoload/dbutils-aliases.php" />
+        <file name="../../src/autoload/i18n.php" />
+        <file name="../../src/autoload/misc-functions.php" />
+    </stubs>
+
+    <issueHandlers>
+        <UndefinedClass errorLevel="suppress" />
+        <UndefinedDocblockClass errorLevel="suppress" />
+    </issueHandlers>
+</psalm>

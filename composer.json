@@ -1,0 +1,47 @@
+{
+  "name": "glpi-project/openreacciones",
+  "description": "Plugin simplón para tareas y proyectos",
+  "type": "glpi-plugin",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=8.2"
+  },
+  "require-dev": {
+    "friendsofphp/php-cs-fixer": "^3.95",
+    "glpi-project/phpstan-glpi": "^1.0",
+    "glpi-project/tools": "^0.8",
+    "php-parallel-lint/php-parallel-lint": "^1.4",
+    "phpstan/phpstan": "^2.0",
+    "phpstan/phpstan-deprecation-rules": "^2.0",
+    "phpunit/phpunit": "^11.0",
+    "squizlabs/php_codesniffer": "^4.0",
+    "vimeo/psalm": "^6.0"
+  },
+  "config": {
+    "optimize-autoloader": true,
+    "platform": {
+      "php": "8.2.27"
+    },
+    "sort-packages": true
+  },
+  "autoload": {
+    "psr-4": {
+      "GlpiPlugin\\Openreacciones\\": [
+        "src/",
+        "inc/"
+      ]
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "GlpiPlugin\\Openreacciones\\Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "setup-dev": [
+        "git config core.hooksPath .git-hooks",
+        "chmod +x .git-hooks/pre-commit",
+        "echo 'Git hooks configured';"
+    ]
+  }
+}
