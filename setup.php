@@ -32,7 +32,7 @@ use Glpi\Plugin\Hooks;
 use GlpiPlugin\Openreacciones\Profile as ReactionProfile;
 use GlpiPlugin\Openreacciones\ReactionNotification;
 
-define('PLUGIN_OPENREACCIONES_VERSION', '12.0.2');
+define('PLUGIN_OPENREACCIONES_VERSION', '12.0.3');
 
 // Minimal GLPI version, inclusive
 define('PLUGIN_OPENREACCIONES_MIN_GLPI_VERSION', '12.0.0');

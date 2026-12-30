@@ -1,4 +1,33 @@
 #!/usr/bin/env bash
+
+#
+# -------------------------------------------------------------------------
+# openreacciones plugin for GLPI
+# -------------------------------------------------------------------------
+#
+# LICENSE
+#
+# This file is part of openreacciones.
+#
+# openreacciones is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# any later version.
+#
+# openreacciones is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with openreacciones. If not, see <http://www.gnu.org/licenses/>.
+# -------------------------------------------------------------------------
+# @copyright Copyright (C) 2026 by openreacciones plugin team.
+# @license   GPLv2 https://www.gnu.org/licenses/gpl-2.0.html
+# @link      https://github.com/Open-SA/openreacciones
+# -------------------------------------------------------------------------
+#
+
 # -------------------------------------------------------------------------
 # publish-github.sh — publica un tag de GitLab en el espejo público de GitHub
 # sin las rutas internas (por defecto security/).
