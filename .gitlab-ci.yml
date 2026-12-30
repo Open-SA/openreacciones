@@ -1,0 +1,281 @@
+stages:
+  - lint
+  - build
+  - package
+  - release
+
+variables:
+  PACKAGE_VERSION: $CI_COMMIT_TAG
+  ZIP_NAME: "glpi-${CI_PROJECT_NAME}-${CI_COMMIT_TAG}.zip"
+  PACKAGE_REGISTRY_URL: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/${CI_PROJECT_NAME}/${PACKAGE_VERSION}"
+
+composer_audit:
+  stage: lint
+  image: composer:latest
+  tags:
+    - opensa
+    - docker
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - echo "Validando estructura del composer.json..."
+    - composer validate --no-check-all
+    - echo "Escaneando vulnerabilidades en librerías..."
+    - composer audit --locked
+
+phpcs:
+  stage: lint
+  image: jakzal/phpqa:latest
+  tags:
+    - opensa
+    - docker
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - echo "Verificando PSR-12 en todos los archivos PHP, ignorando vendor..."
+    - phpcs --standard=PSR12 --extensions=php --ignore=vendor/*,stubs/* --report=full --warning-severity=0 .
+
+php-cs-fixer:
+  stage: lint
+  image: php:8.3-cli
+  tags:
+    - opensa
+    - docker
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - apt-get update && apt-get install -y git unzip
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    - composer install --no-interaction
+    - ./vendor/bin/php-cs-fixer fix --dry-run --diff
+
+sonarqube-check:
+  stage: lint
+  image: sonarsource/sonar-scanner-cli:latest
+  tags:
+    - sonarqube
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+    GIT_DEPTH: "0"
+  cache:
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+  script:
+    - sonar-scanner -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.token=$SONAR_TOKEN
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# Sintaxis contra PHP 8.3 (el mínimo que soporta GLPI 12). Usa la misma imagen que
+# phpstan/psalm porque ya trae PHP 8.3 + composer; no necesita copiarse dentro de GLPI.
+parallel-lint:
+  stage: lint
+  image: ghcr.io/glpi-project/githubactions-glpi-apache:php-8.3-glpi-12.0.x
+  tags:
+    - opensa
+    - docker
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - composer install --no-interaction
+    - vendor/bin/parallel-lint --exclude vendor .
+
+# phpstan.neon and psalm.xml assume the plugin is physically nested inside a
+# real GLPI install (../../src, ../../inc — same as GitHub's official
+# continuous-integration.yml). We replicate that here using the same public
+# image GitHub uses, instead of a bare php-cli container, so both checks
+# actually run against real GLPI core types.
+phpstan:
+  stage: lint
+  image: ghcr.io/glpi-project/githubactions-glpi-apache:php-8.3-glpi-12.0.x
+  tags:
+    - opensa
+    - docker
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - cp -r "$CI_PROJECT_DIR" /var/www/glpi/plugins/openreacciones
+    - cd /var/www/glpi/plugins/openreacciones
+    - composer install --no-interaction
+    - vendor/bin/phpstan analyse --no-progress
+
+psalm:
+  stage: lint
+  image: ghcr.io/glpi-project/githubactions-glpi-apache:php-8.3-glpi-12.0.x
+  tags:
+    - opensa
+    - docker
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - cp -r "$CI_PROJECT_DIR" /var/www/glpi/plugins/openreacciones
+    - cd /var/www/glpi/plugins/openreacciones
+    - composer install --no-interaction
+    - vendor/bin/psalm --no-progress
+
+build_job:
+  stage: build
+  image: composer:latest
+  tags:
+    - opensa
+    - docker
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - echo "Instalando dependencias de Composer..."
+    - composer install --no-dev --optimize-autoloader
+  artifacts:
+    paths:
+      - vendor/
+    expire_in: 1 hour
+
+package_job:
+  stage: package
+  image: alpine:latest
+  tags:
+    - opensa
+    - docker
+  rules:
+    - if: $CI_COMMIT_TAG
+  needs:
+    - job: build_job
+      artifacts: true
+  script:
+    - echo "Instalando curl y zip..."
+    - apk --no-cache add curl zip
+
+    - export DEST_FOLDER="${CI_PROJECT_NAME}"
+    - |
+      echo "Creando el directorio de destino: ${DEST_FOLDER}/"
+    - mkdir "${DEST_FOLDER}"
+
+    - |
+      echo "Moviendo archivos al directorio de destino..."
+      for item in $(ls -A); do
+        case "$item" in
+          "${DEST_FOLDER}"| ".git"| ".git-hooks"| ".gitlab-ci.yml"| ".github"| "tests"| "tools"| "var"| ".gitignore"| ".php-cs-fixer.php"| "phpstan.neon"| "phpunit.xml"| "sonar-project.properties"| "psalm.xml"| "stubs"| "security")
+            echo "Ignorando ${item}..."
+            continue
+            ;;
+          *)
+            mv "$item" "${DEST_FOLDER}/"
+            ;;
+        esac
+      done
+    
+    - echo "Empaquetando el directorio ${DEST_FOLDER}..."
+    - zip -r "${ZIP_NAME}" "${DEST_FOLDER}"
+
+    - echo "Subiendo el paquete al Package Registry..."
+    - |
+      curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "${ZIP_NAME}" "${PACKAGE_REGISTRY_URL}/${ZIP_NAME}"
+
+
+release_job:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  tags:
+    - opensa
+    - docker
+  rules:
+    - if: $CI_COMMIT_TAG
+  needs:
+    - package_job
+  script:
+    - echo "Creando la release en GitLab..."
+    - |
+      release-cli create --name "Release ${CI_COMMIT_TAG}" --tag-name "${CI_COMMIT_TAG}" \
+        --description "Release generada automáticamente con las librerías de composer instaladas." \
+        --assets-link "{\"name\":\"${ZIP_NAME}\",\"url\":\"${PACKAGE_REGISTRY_URL}/${ZIP_NAME}\"}"
+
+# -------------------------------------------------------------------------
+# Publicación en GitHub (espejo público, sin security/)
+# Pegar al final del .gitlab-ci.yml de cada línea publicada.
+#
+# Requisitos (una vez):
+#   - Variable GITHUB_TOKEN en el grupo opensa/glpi-plugins, Masked + Protected.
+#     Fine-grained PAT con acceso a los repos publicados de Open-SA y permisos
+#     Contents: Read and write, Workflows: Read and write, Metadata: Read.
+#     (Workflows hace falta porque el snapshot incluye .github/workflows.)
+#   - Tags protegidos en cada proyecto (Settings > Repository > Protected tags: *);
+#     si no, la variable protegida no llega al job.
+#   - Salida a github.com desde el runner.
+#   - tools/publish-github.sh en el repo.
+#
+# Solo se publican los tags que matchean el mapeo de abajo: cualquier otra
+# línea (por ejemplo la 3.x de main) no dispara nada. Ajustar por plugin.
+# -------------------------------------------------------------------------
+
+.github_lines: &github_lines
+  - if: '$CI_COMMIT_TAG =~ /^12\.[0-9]+\.[0-9]+$/'
+    variables:
+      GITHUB_BRANCH: main
+  - if: '$CI_COMMIT_TAG =~ /^11\.[0-9]+\.[0-9]+$/'
+    variables:
+      GITHUB_BRANCH: glpi11
+
+publish_github:
+  stage: release
+  image: alpine:latest
+  tags:
+    - opensa
+    - docker
+  needs:
+    - release_job
+  variables:
+    GIT_DEPTH: "0"
+  rules: *github_lines
+  script:
+    - apk add --no-cache bash git
+    - 'test -n "${GITHUB_TOKEN}" || { echo "GITHUB_TOKEN vacio, revisar que el tag este protegido"; exit 1; }'
+    - git config user.name "${GITLAB_USER_NAME}"
+    - git config user.email "${GITLAB_USER_EMAIL}"
+    - git remote remove github 2>/dev/null || true
+    - git remote add github "https://x-access-token:${GITHUB_TOKEN}@github.com/Open-SA/${CI_PROJECT_NAME}.git"
+    - git config remote.github.tagOpt --no-tags
+    - bash tools/publish-github.sh "${CI_COMMIT_TAG}" "${GITHUB_BRANCH}"
+
+# Release en GitHub con el tarball. Arranca manual: correrlo a mano la primera
+# vez y comparar el tar tzf con el de un release anterior. Cuando quede igual,
+# sacar "when: manual" y "allow_failure" para que sea automático.
+github_release:
+  stage: release
+  image: alpine:latest
+  tags:
+    - opensa
+    - docker
+  needs:
+    - job: build_job
+      artifacts: true
+    - job: publish_github
+  variables:
+    GIT_DEPTH: "0"
+    GH_TOKEN: "${GITHUB_TOKEN}"
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^1[12]\.[0-9]+\.[0-9]+$/'
+      when: manual
+      allow_failure: true
+  script:
+    - apk add --no-cache git github-cli tar
+    - export PKG="${CI_PROJECT_NAME}" TARBALL="${CI_PROJECT_NAME}-${CI_COMMIT_TAG}.tar.gz"
+    - rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+    - git archive --format=tar --prefix="${PKG}/" "${CI_COMMIT_TAG}" | tar -x -C /tmp/pkg
+    - (cd "/tmp/pkg/${PKG}" && rm -rf .git-hooks .github .gitlab-ci.yml .gitignore .php-cs-fixer.php phpstan.neon phpunit.xml psalm.xml sonar-project.properties .sonar stubs tests tools security)
+    - if [ -d vendor ]; then cp -r vendor "/tmp/pkg/${PKG}/"; fi
+    - tar czf "${TARBALL}" -C /tmp/pkg "${PKG}"
+    - tar tzf "${TARBALL}"
+    - git tag -l --format='%(contents)' "${CI_COMMIT_TAG}" > notes.md
+    - gh release create "${CI_COMMIT_TAG}" "${TARBALL}" -R "Open-SA/${CI_PROJECT_NAME}" --verify-tag --title "${CI_COMMIT_TAG}" --notes-file notes.md

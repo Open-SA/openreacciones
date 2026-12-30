@@ -1,0 +1,11 @@
+dist/
+node_modules/
+vendor/
+.gh_token
+*.min.*
+var
+.phpunit.result.cache
+.phpunit.cache/
+tests/files/_logs/*
+*.zip
+repomix-*.xml

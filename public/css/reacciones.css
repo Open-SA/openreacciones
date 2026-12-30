@@ -1,0 +1,207 @@
+/*!
+ * -------------------------------------------------------------------------
+ * openreacciones plugin for GLPI
+ * -------------------------------------------------------------------------
+ *
+ * LICENSE
+ *
+ * This file is part of openreacciones.
+ *
+ * openreacciones is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * any later version.
+ *
+ * openreacciones is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with openreacciones. If not, see <http://www.gnu.org/licenses/>.
+ * -------------------------------------------------------------------------
+ * @copyright Copyright (C) 2026 by openreacciones plugin team.
+ * @license   GPLv2 https://www.gnu.org/licenses/gpl-2.0.html
+ * @link      https://github.com/Open-SA/openreacciones
+ * -------------------------------------------------------------------------
+ */
+
+.openreacciones-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.openreacciones-chip,
+.openreacciones-add,
+.openreacciones-total {
+  border: 1px solid var(--tblr-border-color, #dce1e7);
+  background: var(--tblr-bg-surface, #fff);
+  color: inherit;
+  border-radius: 999px;
+  line-height: 1;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.openreacciones-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+}
+
+.openreacciones-chip.is-mine {
+  border-color: var(--tblr-primary, #206bc4);
+  background: rgba(var(--tblr-primary-rgb, 32, 107, 196), 0.1);
+}
+
+.openreacciones-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.openreacciones-total {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  opacity: 0.7;
+}
+
+.openreacciones-total:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+/* El boton de agregar aparece al pasar el mouse sobre el seguimiento, como en
+   WhatsApp. En pantallas tactiles no hay hover: queda siempre visible. */
+.openreacciones-add {
+  padding: 2px 6px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.timeline-item:hover .openreacciones-add,
+.openreacciones-add:focus-visible,
+.openreacciones-bar:has(.openreacciones-chip) .openreacciones-add {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .openreacciones-add {
+    opacity: 1;
+  }
+}
+
+.openreacciones-popover {
+  position: absolute;
+  z-index: 1060;
+  color: var(--tblr-body-color, inherit);
+  background: var(--tblr-bg-surface, #fff);
+  border: 1px solid var(--tblr-border-color, #dce1e7);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  padding: 6px;
+}
+
+.openreacciones-picker {
+  display: flex;
+  gap: 2px;
+}
+
+/* color: inherit para que tome el del popover: sin esto el boton usa el color
+   por defecto del navegador (negro) y el + no se ve en el tema oscuro. */
+.openreacciones-picker button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.3rem;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.openreacciones-picker button:hover,
+.openreacciones-picker button.is-mine {
+  background: rgba(var(--tblr-primary-rgb, 32, 107, 196), 0.12);
+}
+
+.openreacciones-detail {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  min-width: 180px;
+}
+
+.openreacciones-detail li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+}
+
+.openreacciones-picker .openreacciones-more {
+  font-size: 1rem;
+  opacity: 0.8;
+}
+
+/* Selector completo: el componente trae su propio estilo (shadow DOM); aca
+   solo se ajusta el tamano y se saca el padding del popover. */
+.openreacciones-popover.is-full {
+  padding: 0;
+  overflow: hidden;
+}
+
+.openreacciones-full {
+  min-width: 200px;
+  min-height: 40px;
+  padding: 0;
+}
+
+.openreacciones-full:not(:has(emoji-picker)) {
+  padding: 10px 12px;
+  opacity: 0.8;
+}
+
+.openreacciones-full emoji-picker {
+  --num-columns: 8;
+  --emoji-size: 1.35rem;
+  width: min(352px, calc(100vw - 16px));
+  height: 360px;
+}
+
+/* Perfil sin "Reaccionar": el chip se muestra pero no es clickeable. */
+.openreacciones-chip[aria-disabled="true"] {
+  cursor: default;
+  opacity: 1;
+}
+
+/* Moderación: botón de borrar en el detalle de quiénes reaccionaron. */
+.openreacciones-detail .openreacciones-name {
+  flex: 1;
+}
+
+.openreacciones-delete {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.openreacciones-delete:hover {
+  opacity: 1;
+}
+
+.openreacciones-delete.is-armed {
+  opacity: 1;
+  color: var(--tblr-danger, #d63939);
+  border: 1px solid currentColor;
+}
